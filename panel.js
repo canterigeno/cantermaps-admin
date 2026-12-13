@@ -111,7 +111,7 @@ function abreTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
   if (!CARGA[t]) { CARGA[t] = 1; TAB_ACT = t; delete VIEJO[t];
-    ({res: resumen, pai: paises, mir: miran, int: interaccion, edi: ediciones, his: historial, buz: buzon, fal: fallos, com: comentarios})[t]().then(() => notaViejo(t)).catch(e => { delete CARGA[t]; avisa(t, e); }); }
+    ({res: resumen, pai: paises, mir: miran, int: interaccion, edi: ediciones, his: historial, buz: buzon, fal: fallos, com: comentarios, ava: avisosMat})[t]().then(() => notaViejo(t)).catch(e => { delete CARGA[t]; avisa(t, e); }); }
   if (t === 'mir' && ZMAP) setTimeout(() => ZMAP.invalidateSize(), 50);
 }
 function avisa(t, e) { const s = $('t-' + t); s.insertAdjacentHTML('afterbegin', `<p class="err">${esc(e.message || e)} <button type="button" class="btn gris" data-a="reintenta" data-t="${esc(t)}">Reintentar</button></p>`); }   // v3.29: con «Reintentar»
@@ -494,6 +494,7 @@ function aEdicion(o, fecha) {
 }
 function humano(o, x) {   // [título, html del cuerpo]
   const t = o.tipo;
+  if (t === 'aviso_material') return [`⚠️ Aviso de material: ${o.decision === 'si' ? '✅ ES AVISO REAL' : '❌ descartado'} · ${esc(o.marca || '')}`, `<p>${esc(o.titulo || '')}</p>${o.url ? `<p><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a></p>` : ''}<p class="mut">Decidido en el panel (pestaña ⚠️ Avisos). Un chat lo pasa a avisos-material.json tras leer la fuente oficial.</p>`];
   if (t === 'parking') {
     const d = o.antes && o.antes.la != null ? metros(+o.antes.la, +o.antes.lo, +o.la, +o.lo) : null;
     return [`🅿️ ${esc(o.parking || 'Parking')} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
@@ -609,3 +610,37 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
 function arranca() { $('login').hidden = true; $('app').hidden = false; contarPend(); contarCom(); abreTab('res'); }
 if (!SRV) { $('login').hidden = false; $('le').textContent = 'El servidor aún no está configurado.'; }
 else if (SES) arranca(); else $('login').hidden = false;
+
+// ---------- 2026-12-13 (Rafael voz 11:38): pestaña «⚠️ Avisos» — lo que recoge la búsqueda semanal de avisos de material, TAL CUAL
+// (propuestas/avisos-material-nuevos.json de la web de pruebas), sin filtrar. Cada uno: «✅ Es aviso real» o «❌ Descartar». La decisión se
+// manda al buzón (mismo formulario que la web, tipo aviso_material) para que quede guardada en el servidor y la vea cualquier chat/dispositivo.
+const AVA_URL = 'https://canterigeno.github.io/mapa-actividades/propuestas/avisos-material-nuevos.json';
+const AVA_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScV536HoYBmnX16zdvjXRYb89ZudhUi_K6WHa14-i85tzaNeA/formResponse', AVA_CAMPO = 'entry.77776280';
+let AVA = null, AVA_DEC = {};
+async function avisosMat() {
+  const el = $('avisosMat'); el.innerHTML = '<p class="mut">Cargando…</p>';
+  const [j, b] = await Promise.all([fetch(AVA_URL + '?x=' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), api('buzon').catch(() => ({filas: []}))]);
+  AVA = j; AVA_DEC = {};
+  for (const x of (b.filas || [])) { let o = {}; try { o = JSON.parse(x.json); } catch (e) {} if (o.tipo === 'aviso_material' && o.clave) { const prev = AVA_DEC[o.clave]; if (!prev || String(o.fecha) > String(prev.fecha)) AVA_DEC[o.clave] = o; } }
+  pintaAva();
+}
+function avaFila(clave, marca, titulo, url, extra) {
+  const d = AVA_DEC[clave], est = d ? (d.decision === 'si' ? '<b class="ok">✅ Marcado como aviso real</b>' : '<b class="mut">❌ Descartado</b>') : '<b>Por revisar</b>';
+  return `<div class="tar"><p><b>${esc(marca || '')}</b> · ${esc(titulo || '(sin título)')}</p>${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>` : ''}${extra ? `<p class="mut">${extra}</p>` : ''}
+    <p>${est}</p><div class="acc"><button class="btn ok" type="button" data-ava="si" data-k="${esc(clave)}">✅ Es aviso real</button><button class="btn mal" type="button" data-ava="no" data-k="${esc(clave)}">❌ Descartar</button></div></div>`;
+}
+function pintaAva() {
+  const el = $('avisosMat'), N = AVA.nuevos || [], Pd = AVA.pendientes || [], todos = N.length + Pd.length, hechos = Object.keys(AVA_DEC).length;
+  el.innerHTML = `<div class="tar"><h2>⚠️ Avisos de material por revisar</h2><p class="mut">Lo que ha recogido la búsqueda automática (última revisión: ${esc(AVA.ultima_revision || '?')}), tal cual, sin filtrar. Nada de esto está en el mapa hasta que se confirma con la fuente oficial. ${hechos} de ${todos} decididos.</p></div>
+    <h3>Enlaces recogidos de las webs (${N.length})</h3>` + N.map(x => avaFila('u:' + x.url, x.marca, x.titulo, x.url, `${esc(x.origen || '')} · detectado ${esc(x.detectado || '')}`)).join('')
+    + `<h3>Pistas antiguas sin fuente oficial leída (${Pd.length})</h3>` + Pd.map(t => { const s = String(t), u = (s.match(/https?:\/\/\S+/) || [''])[0].replace(/[),.;]+$/, ''); return avaFila('t:' + s.slice(0, 120), '', s, u, ''); }).join('');
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest && ev.target.closest('[data-ava]'); if (!b || !AVA) return;
+  const k = b.dataset.k, dec = b.dataset.ava;
+  const x = k.startsWith('u:') ? (AVA.nuevos || []).find(y => 'u:' + y.url === k) : null, t = k.startsWith('t:') ? (AVA.pendientes || []).map(String).find(y => 't:' + y.slice(0, 120) === k) : null;
+  const o = {tipo: 'aviso_material', v: 1, app: 'panel', fecha: new Date().toISOString(), clave: k, decision: dec, marca: x ? x.marca : '', titulo: x ? x.titulo : (t || ''), url: x ? x.url : ''};
+  b.disabled = true;
+  try { await fetch(AVA_FORM, {method: 'POST', mode: 'no-cors', body: new URLSearchParams({[AVA_CAMPO]: JSON.stringify(o)})}); AVA_DEC[k] = o; pintaAva(); }
+  catch (e) { b.disabled = false; alert('No se pudo guardar: ' + (e.message || e)); }
+});
