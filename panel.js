@@ -392,8 +392,14 @@ function tarjeta(e, i) {
   const filas = defs.filter(d => d.k in c).map(d => `<tr><th>${esc(d.l)}</th><td class="viejo">${esc(texto(d, a[d.k]))}</td><td class="nuevo">${esc(texto(d, c[d.k]))}</td></tr>`).join('')
     + (e.pla !== '' && e.pla != null ? `<tr><th>${esc(PK_NOM[c.parking] || 'Parking')}</th><td class="viejo">${a.la != null && c.parking ? esc(a.la + ', ' + a.lo) : ''}</td><td class="nuevo">${esc(e.pla + ', ' + e.plo)}</td></tr>` : '');
   const cap = (ESQ.capas[e.capa] || {}).l || e.capa;
+  // 2026-12-13 (Rafael 11:31): decir CLARO qué cambia y dónde. Mover el punto de la actividad NO es poner un parking.
+  const mueve = e.tipo !== 'nuevo' && e.la !== '' && e.la != null, dM = mueve && a.la != null ? Math.round(distM(+a.la, +a.lo, +e.la, +e.lo)) : null;
+  const que = [mueve ? `📍 Mueve el PUNTO del ${esc(String(cap).toLowerCase())} (no es un parking)${dM != null ? ` ${dM >= 1000 ? (dM / 1000).toFixed(1) + ' km' : dM + ' m'}` : ''}` : '',
+    e.pla !== '' && e.pla != null ? `🅿️ ${esc(PK_NOM[c.parking] || 'Parking')}` : '', ...defs.filter(d => d.k in c && d.k !== 'parking').map(d => '✏️ ' + esc(d.l))].filter(Boolean);
+  const filaUb = mueve ? `<tr><th>📍 Ubicación del punto</th><td class="viejo">${a.la != null ? esc(a.la + ', ' + a.lo) : '—'}</td><td class="nuevo">${esc(e.la + ', ' + e.lo)}${dM != null ? ` <small>(${dM} m)</small>` : ''}</td></tr>` : '';
   return `<div class="tar ed" id="ed${i}"><div class="cab"><b>${e.tipo === 'nuevo' ? '➕ NUEVO' : '✏️ Corrección'} · ${esc(cap)} · ${esc(e.nombre_actual || c.nombre || '')}</b><span class="mut">${esc(e.fecha)} · ${esc(e.id)}${e.punto_id ? ' · ' + esc(e.punto_id) : ''}</span></div>
-    <table><tr><th>Campo</th><th>Antes</th><th>Propuesto</th></tr>${filas || '<tr><td colspan="3" class="mut">Solo cambia la ubicación o la foto.</td></tr>'}</table>
+    <p><b>Qué cambia:</b> ${que.length ? que.join(' · ') : (e.foto_id ? '📷 solo la foto' : 'nada (propuesta vacía)')}</p>
+    <table><tr><th>Campo</th><th>Antes</th><th>Propuesto</th></tr>${filaUb}${filas || (filaUb ? '' : '<tr><td colspan="3" class="mut">Sin cambios de datos.</td></tr>')}</table>
     ${e.la !== '' || e.pla !== '' ? `<div class="mini" id="mm${i}"></div><p class="mut">🟠 propuesto · ⚪ actual (si se conoce) · 🅿️ parking. Puedes arrastrar los puntos antes de aprobar.</p>${e.la !== '' ? `<p class="mut">Punto: ${coordTxt(esc(e.la), esc(e.lo))}</p>` : ''}${e.pla !== '' ? `<p class="mut">🅿️ Parking: ${coordTxt(esc(e.pla), esc(e.plo))}</p>` : ''}` : ''}
     ${e.foto_id ? `<button class="btn gris" type="button" data-a="foto" data-i="${i}">📷 Ver foto</button><div id="ft${i}"></div>` : ''}
     <div class="acc"><button class="btn ok" type="button" data-a="aprobar" data-i="${i}">✅ Aprobar</button><button class="btn mal" type="button" data-a="rechazar" data-i="${i}">❌ Rechazar</button>
