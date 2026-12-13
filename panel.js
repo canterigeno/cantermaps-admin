@@ -654,7 +654,7 @@ function pintaAva() {
   const NOMG = {ruido: 'No eran avisos (tienda, login, idiomas…)', ya_publicado: 'Ya estaban publicados', fuera_de_alcance: 'Avisos reales pero no de montaña o anteriores a diciembre de 2016', publicado_ahora: 'Pasados a avisos publicados (ver «Nuevos»)', decision_rafael: 'Decididos por ti'};
   const dec = k => { const d = AVA_DEC[k]; return d ? (d.decision === 'si' ? '<p><b class="ok">✅ Has dicho: publicar</b></p>' : '<p><b class="mut">❌ Has dicho: descartar</b></p>') : ''; };
   el.innerHTML = `<div class="tar"><h2>⚠️ Avisos de material</h2>
-    <p>En el mapa de <b>pruebas</b> hay <b>${AVA_PR.length}</b> avisos; en la <b>estable</b> (cantermaps.com), <b>${AVA_ES.length}</b>. ${nuevos.length ? `Los <b>${nuevos.length}</b> de diferencia pasarán a la estable en la próxima versión.` : ''}</p>
+    <p>En el mapa de <b>pruebas</b> hay <b>${AVA_PR.length}</b> avisos; en la <b>estable</b> (cantermaps.com), <b>${AVA_ES.length}</b>. ${nuevos.length ? `De los <b>${nuevos.length}</b> de diferencia, a la estable solo pasan los que marques como vistos.` : ''}</p>
     <p class="mut">Última revisión: ${esc(AVA.ultima_revision_manual || AVA.ultima_revision || '?')}.</p></div>
   <h3>❓ Por decidir (${dudas.length})</h3>${dudas.length ? '' : '<p class="mut">Nada pendiente.</p>'}`
   + dudas.map(d => { const k = avaClave(d); return `<div class="tar"><p><b>${esc(d.marca || '')}</b> — ${esc(d.que || '')}</p>${d.duda ? `<p>🤔 ${esc(d.duda)}</p>` : ''}${d.url ? `<p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver la fuente</a></p>` : ''}${dec(k)}
