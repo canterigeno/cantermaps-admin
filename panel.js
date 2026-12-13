@@ -512,7 +512,7 @@ function humano(o, x) {   // [título, html del cuerpo]
     return [`${o.k === 'f' ? '■' : '▶'} ${esc(o.punto || (o.k === 'f' ? 'Final del barranco' : 'Inicio del barranco'))} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
       `<table><tr><th></th><th>Propuesto</th></tr><tr><th>Ubicación</th><td class="nuevo">${esc(o.la + ', ' + o.lo)}${d != null ? ` <small>(a ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} del icono actual)</small>` : ''} · ${coordTxt(esc(o.la), esc(o.lo))}</td></tr></table>
       <p class="mut">${o.k === 'f' ? 'Al aprobarlo queda apuntado en la ficha como final del barranco (comentario).' : 'Al aprobarlo, el ICONO del barranco se mueve a este inicio.'}</p>`]; }
-  if (t === 'aviso_material') return [`⚠️ Aviso de material: ${o.decision === 'si' ? '✅ ES AVISO REAL' : '❌ descartado'} · ${esc(o.marca || '')}`, `<p>${esc(o.titulo || '')}</p>${o.url ? `<p><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a></p>` : ''}<p class="mut">Decidido en el panel (pestaña ⚠️ Avisos). Un chat lo pasa a avisos-material.json tras leer la fuente oficial.</p>`];
+  if (t === 'aviso_material') return [`⚠️ Aviso de material: ${({si: '✅ PUBLICAR', no: '❌ descartar', ok: '👍 visto, pasa a la estable', quitar: '🗑 QUITAR del mapa'})[o.decision] || o.decision} · ${esc(o.marca || '')}`, `<p>${esc(o.titulo || '')}</p>${o.url ? `<p><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a></p>` : ''}<p class="mut">Decidido en el panel (pestaña ⚠️ Avisos). Un chat lo pasa a avisos-material.json tras leer la fuente oficial.</p>`];
   if (t === 'parking') {
     const d = o.antes && o.antes.la != null ? metros(+o.antes.la, +o.antes.lo, +o.la, +o.lo) : null;
     return [`🅿️ ${esc(o.parking || 'Parking')} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
@@ -659,15 +659,18 @@ function pintaAva() {
   <h3>❓ Por decidir (${dudas.length})</h3>${dudas.length ? '' : '<p class="mut">Nada pendiente.</p>'}`
   + dudas.map(d => { const k = avaClave(d); return `<div class="tar"><p><b>${esc(d.marca || '')}</b> — ${esc(d.que || '')}</p>${d.duda ? `<p>🤔 ${esc(d.duda)}</p>` : ''}${d.url ? `<p><a href="${esc(d.url)}" target="_blank" rel="noopener">Ver la fuente</a></p>` : ''}${dec(k)}
       <div class="acc"><button class="btn ok" type="button" data-ava="si" data-k="${esc(k)}">✅ Publicar</button><button class="btn mal" type="button" data-ava="no" data-k="${esc(k)}">❌ Descartar</button></div></div>`; }).join('')
-  + `<h3>🆕 Nuevos en pruebas (${nuevos.length})</h3><p class="mut">Comprobados en la fuente oficial. Ya se ven en la web de pruebas, en «⚠️ Material a retirar».</p>`
-  + nuevos.map(a => `<div class="tar"><p><b>${esc(a.marca || '')} — ${esc(a.modelo || '')}</b> <span class="mut">${esc(a.fecha || 'sin fecha')} · ${esc(a.tipo || '')}</span></p><p>${esc(a.resumen || '')}</p>${a.afectados ? `<p class="mut">Afectados: ${esc(a.afectados)}</p>` : ''}${a.url ? `<p><a href="${esc(a.url)}" target="_blank" rel="noopener">Aviso oficial</a></p>` : ''}</div>`).join('')
+  + `<h3>🆕 Nuevos en pruebas (${nuevos.length}) · ${nuevos.filter(a => !AVA_DEC['a:' + a.id]).length} sin revisar</h3><p>Ya se ven en la web de pruebas. <b>Revísalos</b>: solo pasarán a la estable los que marques como «👍 Visto»; los que marques «🗑 Quitar» se borran.</p>`
+  + nuevos.map(a => { const k = 'a:' + a.id, d = AVA_DEC[k], st = d ? (d.decision === 'ok' ? '<p><b class="ok">👍 Visto: pasará a la estable</b></p>' : '<p><b class="err">🗑 Quitado: no pasará a la estable y se borra de pruebas</b></p>') : '<p><b>⏳ Sin revisar</b></p>';
+      return `<div class="tar"${d ? ' style="opacity:.75"' : ''}><p><b>${esc(a.marca || '')} — ${esc(a.modelo || '')}</b> <span class="mut">${esc(a.fecha || 'sin fecha')} · ${esc(a.tipo || '')}</span></p><p>${esc(a.resumen || '')}</p>${a.afectados ? `<p class="mut">Afectados: ${esc(a.afectados)}</p>` : ''}${a.url ? `<p><a href="${esc(a.url)}" target="_blank" rel="noopener">Aviso oficial</a></p>` : ''}${st}
+      <div class="acc"><button class="btn ok" type="button" data-ava="ok" data-k="${esc(k)}">👍 Visto, está bien</button><button class="btn mal" type="button" data-ava="quitar" data-k="${esc(k)}">🗑 Quitar</button></div></div>`; }).join('')
   + `<h3>🗑 Descartados (${AVA_DES.filter(d => d.clasificacion !== 'publicado_ahora').length})</h3><p class="mut">Guardados por si hay que recuperar alguno.</p>`
   + Object.entries(grupos).map(([g, L]) => `<details class="tar"><summary><b>${esc(NOMG[g] || g)}</b> (${L.length})</summary><ul>${L.map(d => `<li><b>${esc(d.marca || '')}</b> · ${esc(d.titulo || d.que || '')} — <span class="mut">${esc(d.motivo || '')}</span>${d.url ? ` · <a href="${esc(d.url)}" target="_blank" rel="noopener">enlace</a>` : ''}</li>`).join('')}</ul></details>`).join('');
 }
 document.addEventListener('click', async ev => {
   const b = ev.target.closest && ev.target.closest('[data-ava]'); if (!b || !AVA) return;
   const k = b.dataset.k, dec = b.dataset.ava;
-  const x = (AVA.pendientes || []).map(d => typeof d === 'string' ? {que: d} : d).find(d => avaClave(d) === k) || {};
+  const av = k.startsWith('a:') ? AVA_PR.find(a => 'a:' + a.id === k) : null;
+  const x = av ? {marca: av.marca, que: av.modelo, url: av.url} : (AVA.pendientes || []).map(d => typeof d === 'string' ? {que: d} : d).find(d => avaClave(d) === k) || {};
   const o = {tipo: 'aviso_material', v: 1, app: 'panel', fecha: new Date().toISOString(), clave: k, decision: dec, marca: x.marca || '', titulo: x.que || '', url: x.url || '', duda: x.duda || ''};
   b.disabled = true;
   try { await fetch(AVA_FORM, {method: 'POST', mode: 'no-cors', body: new URLSearchParams({[AVA_CAMPO]: JSON.stringify(o)})}); AVA_DEC[k] = o; pintaAva(); }
