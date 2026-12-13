@@ -478,6 +478,9 @@ const distTxt = m => m >= 1000 ? (m / 1000).toLocaleString('es-ES', {maximumFrac
 const coordTxt = (la, lo) => `${la}, ${lo} · <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(la)}&mlon=${encodeURIComponent(lo)}#map=17/${encodeURIComponent(la)}/${encodeURIComponent(lo)}" target="_blank" rel="noopener">ver en el mapa</a>`;
 // Traduce una propuesta del Form antiguo al formato de Ediciones (lo que entra en el mapa al aprobarla). null = no es un cambio del mapa.
 function aEdicion(o, fecha) {
+  if (o.tipo === 'quitar' && o.id_actividad) { const capa = ESQ && ESQ.capas[o.tipo_actividad] ? o.tipo_actividad : 'otro';
+    return {tipo: 'correccion', capa, punto_id: String(o.id_actividad), nombre_actual: String(o.nombre_actividad || '').slice(0, 120),
+      campos: {comentario: `QUITAR ${o.que || 'parking'} (${o.k || ''}) en ${o.la}, ${o.lo} — pedido en la web (${fecha})`.slice(0, 1000)}, antes: null}; }
   if (o.tipo === 'punto' && o.id_actividad && o.la != null) {   // 2026-12-13: inicio (mueve el icono, que va en el inicio) / final (queda como comentario)
     const capa = ESQ && ESQ.capas[o.tipo_actividad] ? o.tipo_actividad : 'otro', ini = o.k !== 'f';
     return {tipo: 'correccion', capa, punto_id: String(o.id_actividad), nombre_actual: String(o.nombre_actividad || '').slice(0, 120), ...(ini ? {la: o.la, lo: o.lo} : {}),
@@ -502,6 +505,9 @@ function aEdicion(o, fecha) {
 }
 function humano(o, x) {   // [título, html del cuerpo]
   const t = o.tipo;
+  if (t === 'quitar') return [`🗑 QUITAR ${esc(o.que || 'parking')} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
+    `<table><tr><th></th><th>Se quita</th></tr><tr><th>Ubicación</th><td class="viejo">${esc(o.la + ', ' + o.lo)} · ${coordTxt(esc(o.la), esc(o.lo))}</td></tr><tr><th>Fuente</th><td>${esc(o.fuente || '—')}</td></tr><tr><th>Actividad</th><td>${esc(o.id_actividad || '')}</td></tr></table>
+    <p class="mut">Al aprobarlo queda apuntado para quitarlo de la tabla (comentario); un chat lo quita en la siguiente actualización de datos.</p>`];
   if (t === 'punto') { const d = o.la != null && o.dist_al_punto_m != null ? o.dist_al_punto_m : null;
     return [`${o.k === 'f' ? '■' : '▶'} ${esc(o.punto || (o.k === 'f' ? 'Final del barranco' : 'Inicio del barranco'))} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
       `<table><tr><th></th><th>Propuesto</th></tr><tr><th>Ubicación</th><td class="nuevo">${esc(o.la + ', ' + o.lo)}${d != null ? ` <small>(a ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} del icono actual)</small>` : ''} · ${coordTxt(esc(o.la), esc(o.lo))}</td></tr></table>
