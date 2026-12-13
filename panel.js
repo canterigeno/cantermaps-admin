@@ -478,6 +478,11 @@ const distTxt = m => m >= 1000 ? (m / 1000).toLocaleString('es-ES', {maximumFrac
 const coordTxt = (la, lo) => `${la}, ${lo} · <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(la)}&mlon=${encodeURIComponent(lo)}#map=17/${encodeURIComponent(la)}/${encodeURIComponent(lo)}" target="_blank" rel="noopener">ver en el mapa</a>`;
 // Traduce una propuesta del Form antiguo al formato de Ediciones (lo que entra en el mapa al aprobarla). null = no es un cambio del mapa.
 function aEdicion(o, fecha) {
+  if (o.tipo === 'punto' && o.id_actividad && o.la != null) {   // 2026-12-13: inicio (mueve el icono, que va en el inicio) / final (queda como comentario)
+    const capa = ESQ && ESQ.capas[o.tipo_actividad] ? o.tipo_actividad : 'otro', ini = o.k !== 'f';
+    return {tipo: 'correccion', capa, punto_id: String(o.id_actividad), nombre_actual: String(o.nombre_actividad || '').slice(0, 120), ...(ini ? {la: o.la, lo: o.lo} : {}),
+      campos: {comentario: `${ini ? 'Inicio' : 'Final'} del barranco marcado en la web (${fecha}): ${o.la}, ${o.lo}`.slice(0, 1000)}, antes: null};
+  }
   if (o.tipo === 'parking' && o.id_actividad && o.la != null) {
     const capa = ESQ && ESQ.capas[o.tipo_actividad] ? o.tipo_actividad : 'otro';
     return {tipo: 'correccion', capa, punto_id: String(o.id_actividad), nombre_actual: String(o.nombre_actividad || '').slice(0, 120), pla: o.la, plo: o.lo,
@@ -497,6 +502,10 @@ function aEdicion(o, fecha) {
 }
 function humano(o, x) {   // [título, html del cuerpo]
   const t = o.tipo;
+  if (t === 'punto') { const d = o.la != null && o.dist_al_punto_m != null ? o.dist_al_punto_m : null;
+    return [`${o.k === 'f' ? '■' : '▶'} ${esc(o.punto || (o.k === 'f' ? 'Final del barranco' : 'Inicio del barranco'))} · ${esc(o.tipo_actividad || '')} «${esc(o.nombre_actividad || '')}»`,
+      `<table><tr><th></th><th>Propuesto</th></tr><tr><th>Ubicación</th><td class="nuevo">${esc(o.la + ', ' + o.lo)}${d != null ? ` <small>(a ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} del icono actual)</small>` : ''} · ${coordTxt(esc(o.la), esc(o.lo))}</td></tr></table>
+      <p class="mut">${o.k === 'f' ? 'Al aprobarlo queda apuntado en la ficha como final del barranco (comentario).' : 'Al aprobarlo, el ICONO del barranco se mueve a este inicio.'}</p>`]; }
   if (t === 'aviso_material') return [`⚠️ Aviso de material: ${o.decision === 'si' ? '✅ ES AVISO REAL' : '❌ descartado'} · ${esc(o.marca || '')}`, `<p>${esc(o.titulo || '')}</p>${o.url ? `<p><a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.url)}</a></p>` : ''}<p class="mut">Decidido en el panel (pestaña ⚠️ Avisos). Un chat lo pasa a avisos-material.json tras leer la fuente oficial.</p>`];
   if (t === 'parking') {
     const d = o.antes && o.antes.la != null ? metros(+o.antes.la, +o.antes.lo, +o.la, +o.lo) : null;
@@ -533,7 +542,7 @@ function tarjetaBz(x) {
       <button class="btn gris" type="button" data-a="bzEditar" data-i="${i}"${v3 ? '' : ' disabled'}>✏️ Editar antes de aprobar</button></div>`
     : `<div class="acc"><button class="btn ok" type="button" data-a="bzHecha" data-i="${i}"${v3 ? '' : ' disabled'}>✅ Atendida</button><button class="btn gris" type="button" data-a="bzArchivar" data-i="${i}"${v3 ? '' : ' disabled'}>🗄 Archivar</button></div>`;
   const tieneMapa = (o.tipo === 'parking' || o.tipo === 'pernocta') && o.la != null;
-  return `<div class="tar ed bz" id="bz${i}"${abierta ? '' : ' style="opacity:.7;border-left-color:#455a64"'}><div class="cab"><b>${tit}</b><span class="mut">${esc(x.fecha)}${o.app ? ' · web ' + esc(o.app) : ''}${x.estado ? ' · ' + esc(BZ_EST[x.estado] || x.estado) + (x.id_edicion ? ' (' + esc(x.id_edicion) + ')' : '') : ''}</span></div>
+  return `<div class="tar ed bz" id="bz${i}"${abierta ? '' : ' style="opacity:.7;border-left-color:#455a64"'}><div class="cab"><b>${tit}</b><span class="mut">${esc(x.fecha)}${o.app ? ' · web ' + esc(o.app) : ''}${x.estado ? ' · ' + esc(BZ_EST[x.estado] || x.estado) + (x.id_edicion ? ' (' + esc(x.id_edicion) + ')' : '') : ''}</span></div>${x.estado === 'aprobada' && x.id_edicion ? `<div class="acc"><button class="btn mal" type="button" data-a="deshacer" data-id="${esc(x.id_edicion)}">↩ Deshacer la aprobación</button></div>` : ''}
     ${cuerpo}${tieneMapa ? `<div class="mini" id="bm${i}"></div><p class="mut">🟠 propuesto${o.tipo === 'parking' ? ' · ⚪ parking que había' : ''}</p>` : ''}${acc}<div id="bx${i}"></div>
     <details><summary class="mut">Datos técnicos</summary><pre>${esc(x.json)}</pre></details></div>`;
 }
