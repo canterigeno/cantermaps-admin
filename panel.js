@@ -411,7 +411,7 @@ function tarjeta(e, i) {
 const MM = {};
 function minimapa(e, i) {
   const el = $('mm' + i); if (!el) return;
-  const m = L.map(el, {zoomControl: true, attributionControl: false}); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, referrerPolicy: 'strict-origin'}).addTo(m);
+  const m = L.map(el, {zoomControl: true, attributionControl: false}); capasMini(m);
   const pts = [], o = MM[i] = {map: m};
   const a = JSON.parse(e.antes_json || '{}');
   if (a.la != null && a.lo != null) { L.circleMarker([a.la, a.lo], {radius: 7, color: '#fff', fillOpacity: 0.3}).addTo(m); pts.push([a.la, a.lo]); }
@@ -549,7 +549,7 @@ function tarjetaBz(x) {
 function miniBz(x) {
   const i = BUZ.indexOf(x), el = $('bm' + i); if (!el || typeof L === 'undefined') return;
   let o = {}; try { o = JSON.parse(x.json); } catch (e) { return; }
-  const m = L.map(el, {zoomControl: true, attributionControl: false}); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, referrerPolicy: 'strict-origin'}).addTo(m);
+  const m = L.map(el, {zoomControl: true, attributionControl: false}); capasMini(m);
   const pts = [[+o.la, +o.lo]]; L.circleMarker(pts[0], {radius: 8, color: '#e65100', fillOpacity: 0.8}).addTo(m);
   if (o.antes && o.antes.la != null) { const p = [+o.antes.la, +o.antes.lo]; L.circleMarker(p, {radius: 7, color: '#fff', fillOpacity: 0.3}).addTo(m); pts.push(p); }
   if (pts.length > 1) m.fitBounds(pts, {padding: [25, 25], maxZoom: 16}); else m.setView(pts[0], 15);
@@ -656,3 +656,12 @@ document.addEventListener('click', async ev => {
   try { await fetch(AVA_FORM, {method: 'POST', mode: 'no-cors', body: new URLSearchParams({[AVA_CAMPO]: JSON.stringify(o)})}); AVA_DEC[k] = o; pintaAva(); }
   catch (e) { b.disabled = false; alert('No se pudo guardar: ' + (e.message || e)); }
 });
+
+// 2026-12-13 (Rafael 12:07): mapas pequeños con selector Mapa / Satélite (PNOA del IGN en España; fuera, Sentinel-2 de EOX), satélite por defecto
+function capasMini(m) {
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, referrerPolicy: 'strict-origin'});
+  const pnoa = L.tileLayer('https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&VERSION=1.0.0&Layer=OI.OrthoimageCoverage&Style=default&Format=image/jpeg&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}', {maxZoom: 19, maxNativeZoom: 19});
+  const s2 = L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', {maxZoom: 19, maxNativeZoom: 15});
+  const sat = L.layerGroup([s2, pnoa]);
+  sat.addTo(m); L.control.layers({'🛰 Satélite': sat, '🗺 Mapa': osm}, null, {collapsed: false, position: 'topright'}).addTo(m);
+}
