@@ -651,7 +651,7 @@ function pintaAva() {
   const el = $('avisosMat'), dudas = (AVA.pendientes || []).map(d => typeof d === 'string' ? {que: d} : d);
   const idsEs = new Set(AVA_ES.map(a => a.id)), nuevos = AVA_PR.filter(a => !idsEs.has(a.id));
   const grupos = {}; AVA_DES.filter(d => d.clasificacion !== 'publicado_ahora').forEach(d => { (grupos[d.clasificacion || 'otro'] = grupos[d.clasificacion || 'otro'] || []).push(d); });
-  const NOMG = {ruido: 'No eran avisos (tienda, login, idiomas…)', ya_publicado: 'Ya estaban publicados', fuera_de_alcance: 'Avisos reales pero no de montaña o anteriores a diciembre de 2016', publicado_ahora: 'Pasados a avisos publicados (ver «Nuevos»)'};
+  const NOMG = {ruido: 'No eran avisos (tienda, login, idiomas…)', ya_publicado: 'Ya estaban publicados', fuera_de_alcance: 'Avisos reales pero no de montaña o anteriores a diciembre de 2016', publicado_ahora: 'Pasados a avisos publicados (ver «Nuevos»)', decision_rafael: 'Decididos por ti'};
   const dec = k => { const d = AVA_DEC[k]; return d ? (d.decision === 'si' ? '<p><b class="ok">✅ Has dicho: publicar</b></p>' : '<p><b class="mut">❌ Has dicho: descartar</b></p>') : ''; };
   el.innerHTML = `<div class="tar"><h2>⚠️ Avisos de material</h2>
     <p>En el mapa de <b>pruebas</b> hay <b>${AVA_PR.length}</b> avisos; en la <b>estable</b> (cantermaps.com), <b>${AVA_ES.length}</b>. ${nuevos.length ? `Los <b>${nuevos.length}</b> de diferencia pasarán a la estable en la próxima versión.` : ''}</p>
