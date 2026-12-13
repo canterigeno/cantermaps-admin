@@ -189,7 +189,10 @@ async function paginas(desde) {   // visitas a páginas (sin eventos) desde esa 
 async function resumen() {
   const K = [['pend', 'Ediciones pendientes'], ['buz', 'Buzón sin revisar'], ['fal', 'Fallos nuevos'], ['hoy', 'Visitas hoy (UTC)'], ['d7', 'Visitas últimos 7 días'],
     ['d30', 'Visitas últimos 30 días'], ['ini', 'Visitas totales (desde el inicio)'], ['sem', 'Visitas semana anterior (días 7 a 13 atrás)'], ['ver', 'Versión publicada'], ['pts', 'Puntos del mapa']];
-  $('kpis').innerHTML = K.map(([id, t]) => `<div class="kpi"><b id="kpi-${id}">…</b><span>${esc(t)}</span></div>`).join('');
+  // 2026-12-13 (Rafael 12:03): las tarjetas de pendientes llevan a su pestaña al tocarlas
+  const IR = {pend: 'edi', buz: 'buz', fal: 'fal'};
+  $('kpis').innerHTML = K.map(([id, t]) => IR[id] ? `<button type="button" class="kpi kpiIr" data-ir="${IR[id]}"><b id="kpi-${id}">…</b><span>${esc(t)} ›</span></button>` : `<div class="kpi"><b id="kpi-${id}">…</b><span>${esc(t)}</span></div>`).join('');
+  $('kpis').querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => abreTab(b.dataset.ir); });
   $('resErr').textContent = ''; $('graf').innerHTML = '<p class="vacio">Cargando…</p>';
   const pon = (id, v) => { const el = $('kpi-' + id); if (el) el.textContent = typeof v === 'number' ? v.toLocaleString('es-ES') : String(v); };
   const tarea = (id, fn) => fn().then(v => pon(id, v)).catch(() => pon(id, '?'));
